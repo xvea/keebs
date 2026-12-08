@@ -1,0 +1,178 @@
+@import 'tailwindcss';
+
+/* Class-based dark mode: `.dark` on <html> switches every token below. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------
+   Semantic colour tokens
+   Light: Crisp White & Soft Paper Monochrome.
+   Dark: Deep Obsidian Monochrome.
+   One accent — a Soft Burgundy "escape key" — punctuates both themes.
+   ------------------------------------------------------------------ */
+:root {
+  --background: #fafafa;
+  --foreground: #121214;
+
+  --surface: #f4f4f5;
+  --surface-raised: #ffffff;
+  --surface-hover: #ededef;
+
+  --muted: #f1f1f3;
+  --muted-foreground: #636369;
+
+  --border: #e2e2e6;
+  --input: #d4d4da;
+
+  --primary: #121214;
+  --primary-foreground: #fafafa;
+
+  --accent: #8b2c40;
+  --accent-foreground: #ffffff;
+  --ring: #8b2c40;
+
+  --destructive: #b93838;
+  --overlay: rgb(18 18 20 / 0.42);
+
+  /* Keyboard sketch */
+  --key: #ffffff;
+  --key-stroke: #c8c8cf;
+  --key-case: #ededf0;
+
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0c0c0e;
+  --foreground: #ededf0;
+
+  --surface: #131316;
+  --surface-raised: #18181c;
+  --surface-hover: #202025;
+
+  --muted: #1b1b1f;
+  --muted-foreground: #8e8e98;
+
+  --border: #242429;
+  --input: #323238;
+
+  --primary: #ededf0;
+  --primary-foreground: #0c0c0e;
+
+  --accent: #c8526b;
+  --accent-foreground: #0c0c0e;
+  --ring: #c8526b;
+
+  --destructive: #e06c6c;
+  --overlay: rgb(6 6 8 / 0.68);
+
+  --key: #1b1b20;
+  --key-stroke: #3c3c44;
+  --key-case: #141418;
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-hover: var(--surface-hover);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-overlay: var(--overlay);
+
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+
+  body {
+    font-family:
+      'Plus Jakarta Sans',
+      -apple-system,
+      BlinkMacSystemFont,
+      sans-serif;
+    background-color: var(--background);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
+  }
+
+  .font-mono-tech {
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  ::selection {
+    background-color: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  /* Native select menus stay legible in both themes */
+  select option {
+    background-color: var(--surface-raised);
+    color: var(--foreground);
+  }
+}
+
+/* Add-build dialog (native <dialog>) */
+.build-dialog::backdrop {
+  background-color: var(--overlay);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .build-dialog[open]::backdrop {
+    animation: keebs-backdrop-in 0.25s ease-out;
+  }
+}
+
+@keyframes keebs-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Lock page scroll while a modal dialog is open */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Build {
+  id            String   @id @default(cuid())
+  buildName     String   @unique
+  baseKit       String
+  layoutSize    String
+  mountingStyle String
+  switchModel   String
+  switchType    String
+  keycapSet     String
+  soundProfile  String
+  estimatedCost Int
+  isFavorite    Boolean  @default(false)
+  tags          String[] @default([])
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Switch {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  manufacturer String
+  type         String
+  springWeight Int
+  quantity     Int
+  isLubed      Boolean  @default(false)
+  price        Int
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Keycap {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  profile   String
+  material  String
+  kitting   String
+  isMounted Boolean  @default(false)
+  price     Int
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model CommunityBuild {
+  id            String   @id @default(cuid())
+  buildName     String
+  author        String
+  baseKit       String
+  layoutSize    String
+  mounting      String
+  switchModel   String
+  keycapSet     String
+  soundProfile  String
+  estimatedCost Int
+  likes         Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([author, buildName])
+}
