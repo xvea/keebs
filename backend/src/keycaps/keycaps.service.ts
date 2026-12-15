@@ -12,9 +12,10 @@ import { UpdateKeycapDto } from './dto/update-keycap.dto';
 export class KeycapsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(createKeycapDto: CreateKeycapDto) {
+  async create(userId: string, createKeycapDto: CreateKeycapDto) {
     const duplicate = await this.prisma.keycap.findFirst({
       where: {
+        userId,
         name: {
           equals: createKeycapDto.name.trim(),
           mode: 'insensitive',
@@ -38,6 +39,7 @@ export class KeycapsService {
           isMounted: createKeycapDto.isMounted,
           price: createKeycapDto.price,
           notes: createKeycapDto.notes ?? null,
+          userId,
         },
       });
     } catch (error) {
@@ -53,15 +55,16 @@ export class KeycapsService {
     }
   }
 
-  async findAll() {
+  async findAll(userId: string) {
     return this.prisma.keycap.findMany({
+      where: { userId },
       orderBy: { createdAt: 'desc' },
     });
   }
 
-  async findOne(id: string) {
-    const item = await this.prisma.keycap.findUnique({
-      where: { id },
+  async findOne(userId: string, id: string) {
+    const item = await this.prisma.keycap.findFirst({
+      where: { id, userId },
     });
 
     if (!item) {
@@ -71,12 +74,13 @@ export class KeycapsService {
     return item;
   }
 
-  async update(id: string, updateKeycapDto: UpdateKeycapDto) {
-    await this.findOne(id);
+  async update(userId: string, id: string, updateKeycapDto: UpdateKeycapDto) {
+    await this.findOne(userId, id);
 
     if (updateKeycapDto.name) {
       const duplicate = await this.prisma.keycap.findFirst({
         where: {
+          userId,
           id: { not: id },
           name: {
             equals: updateKeycapDto.name.trim(),
@@ -117,7 +121,12 @@ export class KeycapsService {
     }
   }
 
-  async remove(id: string): Promise<{ message: string; id: string }> {
+  async remove(
+    userId: string,
+    id: string,
+  ): Promise<{ message: string; id: string }> {
+    await this.findOne(userId, id);
+
     try {
       await this.prisma.keycap.delete({
         where: { id },

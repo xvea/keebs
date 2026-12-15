@@ -6,9 +6,24 @@ datasource db {
   provider = "postgresql"
 }
 
+model User {
+  id              String           @id @default(cuid())
+  name            String
+  email           String           @unique
+  password        String
+  builds          Build[]
+  switches        Switch[]
+  keycaps         Keycap[]
+  communityBuilds CommunityBuild[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@map("users")
+}
+
 model Build {
   id            String   @id @default(cuid())
-  buildName     String   @unique
+  buildName     String
   baseKit       String
   layoutSize    String
   mountingStyle String
@@ -18,35 +33,49 @@ model Build {
   soundProfile  String
   estimatedCost Int
   isFavorite    Boolean  @default(false)
+  isPublic      Boolean  @default(false)
+  likes         Int      @default(0)
   tags          String[] @default([])
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+
+  @@unique([userId, buildName])
 }
 
 model Switch {
   id           String   @id @default(cuid())
-  name         String   @unique
+  name         String
   manufacturer String
   type         String
   springWeight Int
   quantity     Int
   isLubed      Boolean  @default(false)
   price        Int
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  @@unique([userId, name])
 }
 
 model Keycap {
   id        String   @id @default(cuid())
-  name      String   @unique
+  name      String
   profile   String
   material  String
   kitting   String
   isMounted Boolean  @default(false)
   price     Int
   notes     String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@unique([userId, name])
 }
 
 model CommunityBuild {
@@ -61,6 +90,8 @@ model CommunityBuild {
   soundProfile  String
   estimatedCost Int
   likes         Int      @default(0)
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

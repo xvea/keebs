@@ -12,9 +12,10 @@ import { UpdateSwitchDto } from './dto/update-switch.dto';
 export class SwitchesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(createSwitchDto: CreateSwitchDto) {
+  async create(userId: string, createSwitchDto: CreateSwitchDto) {
     const duplicate = await this.prisma.switch.findFirst({
       where: {
+        userId,
         name: {
           equals: createSwitchDto.name.trim(),
           mode: 'insensitive',
@@ -38,6 +39,7 @@ export class SwitchesService {
           quantity: createSwitchDto.quantity,
           isLubed: createSwitchDto.isLubed,
           price: createSwitchDto.price,
+          userId,
         },
       });
     } catch (error) {
@@ -53,15 +55,16 @@ export class SwitchesService {
     }
   }
 
-  async findAll() {
+  async findAll(userId: string) {
     return this.prisma.switch.findMany({
+      where: { userId },
       orderBy: { createdAt: 'desc' },
     });
   }
 
-  async findOne(id: string) {
-    const item = await this.prisma.switch.findUnique({
-      where: { id },
+  async findOne(userId: string, id: string) {
+    const item = await this.prisma.switch.findFirst({
+      where: { id, userId },
     });
 
     if (!item) {
@@ -71,12 +74,13 @@ export class SwitchesService {
     return item;
   }
 
-  async update(id: string, updateSwitchDto: UpdateSwitchDto) {
-    await this.findOne(id);
+  async update(userId: string, id: string, updateSwitchDto: UpdateSwitchDto) {
+    await this.findOne(userId, id);
 
     if (updateSwitchDto.name) {
       const duplicate = await this.prisma.switch.findFirst({
         where: {
+          userId,
           id: { not: id },
           name: {
             equals: updateSwitchDto.name.trim(),
@@ -117,7 +121,12 @@ export class SwitchesService {
     }
   }
 
-  async remove(id: string): Promise<{ message: string; id: string }> {
+  async remove(
+    userId: string,
+    id: string,
+  ): Promise<{ message: string; id: string }> {
+    await this.findOne(userId, id);
+
     try {
       await this.prisma.switch.delete({
         where: { id },

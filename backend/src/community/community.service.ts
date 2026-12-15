@@ -12,7 +12,10 @@ import { UpdateCommunityBuildDto } from './dto/update-community-build.dto';
 export class CommunityService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(createCommunityBuildDto: CreateCommunityBuildDto) {
+  async create(
+    userId: string,
+    createCommunityBuildDto: CreateCommunityBuildDto,
+  ) {
     const duplicate = await this.prisma.communityBuild.findFirst({
       where: {
         author: {
@@ -45,6 +48,7 @@ export class CommunityService {
           soundProfile: createCommunityBuildDto.soundProfile,
           estimatedCost: createCommunityBuildDto.estimatedCost,
           likes: 0,
+          userId,
         },
       });
     } catch (error) {
@@ -61,9 +65,47 @@ export class CommunityService {
   }
 
   async findAll() {
-    return this.prisma.communityBuild.findMany({
-      orderBy: { createdAt: 'desc' },
-    });
+    const [communityBuilds, publicBuilds] = await Promise.all([
+      this.prisma.communityBuild.findMany({
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.build.findMany({
+        where: { isPublic: true },
+        include: {
+          user: {
+            select: { name: true },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
+
+    const mappedPublicBuilds = publicBuilds.map((b) => ({
+      id: b.id,
+      buildName: b.buildName,
+      author: b.user.name,
+      baseKit: b.baseKit,
+      layoutSize: b.layoutSize,
+      mounting: b.mountingStyle,
+      switchModel: b.switchModel,
+      keycapSet: b.keycapSet,
+      soundProfile: b.soundProfile,
+      estimatedCost: b.estimatedCost,
+      likes: b.likes,
+      createdAt: b.createdAt,
+      updatedAt: b.updatedAt,
+      source: 'build' as const,
+    }));
+
+    const mappedCommunityBuilds = communityBuilds.map((c) => ({
+      ...c,
+      source: 'community' as const,
+    }));
+
+    return [...mappedPublicBuilds, ...mappedCommunityBuilds].sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
   }
 
   async findOne(id: string) {
@@ -71,19 +113,47 @@ export class CommunityService {
       where: { id },
     });
 
-    if (!item) {
-      throw new NotFoundException(
-        `Community build with ID "${id}" not found.`,
-      );
+    if (item) {
+      return item;
     }
 
-    return item;
+    const publicBuild = await this.prisma.build.findFirst({
+      where: { id, isPublic: true },
+      include: { user: { select: { name: true } } },
+    });
+
+    if (publicBuild) {
+      return {
+        id: publicBuild.id,
+        buildName: publicBuild.buildName,
+        author: publicBuild.user.name,
+        baseKit: publicBuild.baseKit,
+        layoutSize: publicBuild.layoutSize,
+        mounting: publicBuild.mountingStyle,
+        switchModel: publicBuild.switchModel,
+        keycapSet: publicBuild.keycapSet,
+        soundProfile: publicBuild.soundProfile,
+        estimatedCost: publicBuild.estimatedCost,
+        likes: publicBuild.likes,
+        createdAt: publicBuild.createdAt,
+        updatedAt: publicBuild.updatedAt,
+      };
+    }
+
+    throw new NotFoundException(`Community build with ID "${id}" not found.`);
   }
 
   async update(id: string, updateCommunityBuildDto: UpdateCommunityBuildDto) {
-    const existing = await this.findOne(id);
+    const existing = await this.prisma.communityBuild.findUnique({
+      where: { id },
+    });
+    if (!existing) {
+      throw new NotFoundException(`Community build with ID "${id}" not found.`);
+    }
 
-    const nextAuthor = (updateCommunityBuildDto.author ?? existing.author).trim();
+    const nextAuthor = (
+      updateCommunityBuildDto.author ?? existing.author
+    ).trim();
     const nextBuildName = (
       updateCommunityBuildDto.buildName ?? existing.buildName
     ).trim();
@@ -139,26 +209,45 @@ export class CommunityService {
   }
 
   async like(id: string) {
-    try {
-      return await this.prisma.communityBuild.update({
+    const communityItem = await this.prisma.communityBuild.findUnique({
+      where: { id },
+    });
+
+    if (communityItem) {
+      return this.prisma.communityBuild.update({
         where: { id },
-        data: {
-          likes: {
-            increment: 1,
-          },
-        },
+        data: { likes: { increment: 1 } },
       });
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2025'
-      ) {
-        throw new NotFoundException(
-          `Community build with ID "${id}" not found.`,
-        );
-      }
-      throw error;
     }
+
+    const publicBuild = await this.prisma.build.findFirst({
+      where: { id, isPublic: true },
+    });
+
+    if (publicBuild) {
+      const updated = await this.prisma.build.update({
+        where: { id },
+        data: { likes: { increment: 1 } },
+        include: { user: { select: { name: true } } },
+      });
+      return {
+        id: updated.id,
+        buildName: updated.buildName,
+        author: updated.user.name,
+        baseKit: updated.baseKit,
+        layoutSize: updated.layoutSize,
+        mounting: updated.mountingStyle,
+        switchModel: updated.switchModel,
+        keycapSet: updated.keycapSet,
+        soundProfile: updated.soundProfile,
+        estimatedCost: updated.estimatedCost,
+        likes: updated.likes,
+        createdAt: updated.createdAt,
+        updatedAt: updated.updatedAt,
+      };
+    }
+
+    throw new NotFoundException(`Community build with ID "${id}" not found.`);
   }
 
   async remove(id: string): Promise<{ message: string; id: string }> {

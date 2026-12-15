@@ -12,9 +12,10 @@ import { UpdateBuildDto } from './dto/update-build.dto';
 export class BuildsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(createBuildDto: CreateBuildDto) {
+  async create(userId: string, createBuildDto: CreateBuildDto) {
     const duplicate = await this.prisma.build.findFirst({
       where: {
+        userId,
         buildName: {
           equals: createBuildDto.buildName.trim(),
           mode: 'insensitive',
@@ -41,7 +42,9 @@ export class BuildsService {
           soundProfile: createBuildDto.soundProfile,
           estimatedCost: createBuildDto.estimatedCost,
           isFavorite: createBuildDto.isFavorite ?? false,
+          isPublic: createBuildDto.isPublic ?? false,
           tags: createBuildDto.tags ?? [],
+          userId,
         },
       });
     } catch (error) {
@@ -57,30 +60,34 @@ export class BuildsService {
     }
   }
 
-  async findAll() {
+  async findAll(userId: string) {
     return this.prisma.build.findMany({
+      where: { userId },
       orderBy: { createdAt: 'desc' },
     });
   }
 
-  async getStats() {
+  async getStats(userId: string) {
     const [aggregate, favoriteCount, bySwitchType, byMountingStyle] =
       await Promise.all([
         this.prisma.build.aggregate({
+          where: { userId },
           _count: { _all: true },
           _sum: { estimatedCost: true },
           _avg: { estimatedCost: true },
         }),
         this.prisma.build.count({
-          where: { isFavorite: true },
+          where: { userId, isFavorite: true },
         }),
         this.prisma.build.groupBy({
           by: ['switchType'],
+          where: { userId },
           _count: { _all: true },
           _sum: { estimatedCost: true },
         }),
         this.prisma.build.groupBy({
           by: ['mountingStyle'],
+          where: { userId },
           _count: { _all: true },
         }),
       ]);
@@ -102,9 +109,9 @@ export class BuildsService {
     };
   }
 
-  async findOne(id: string) {
-    const build = await this.prisma.build.findUnique({
-      where: { id },
+  async findOne(userId: string, id: string) {
+    const build = await this.prisma.build.findFirst({
+      where: { id, userId },
     });
 
     if (!build) {
@@ -114,12 +121,13 @@ export class BuildsService {
     return build;
   }
 
-  async update(id: string, updateBuildDto: UpdateBuildDto) {
-    await this.findOne(id);
+  async update(userId: string, id: string, updateBuildDto: UpdateBuildDto) {
+    await this.findOne(userId, id);
 
     if (updateBuildDto.buildName) {
       const duplicate = await this.prisma.build.findFirst({
         where: {
+          userId,
           id: { not: id },
           buildName: {
             equals: updateBuildDto.buildName.trim(),
@@ -162,7 +170,12 @@ export class BuildsService {
     }
   }
 
-  async remove(id: string): Promise<{ message: string; id: string }> {
+  async remove(
+    userId: string,
+    id: string,
+  ): Promise<{ message: string; id: string }> {
+    await this.findOne(userId, id);
+
     try {
       await this.prisma.build.delete({
         where: { id },

@@ -1,9 +1,13 @@
 import Footer from './components/Footer'
 import Navbar from './components/Navbar'
+import ProtectedRoute from './components/ProtectedRoute'
+import { AuthProvider, useAuth } from './context/AuthContext'
 import BuildsPage from './pages/BuildsPage'
 import CommunityPage from './pages/CommunityPage'
 import HomePage from './pages/HomePage'
 import KeycapsPage from './pages/KeycapsPage'
+import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
 import SwitchesPage from './pages/SwitchesPage'
 import { AnimatePresence, MotionConfig } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -20,9 +24,10 @@ const CTA_LABELS = {
   '/community': 'Share build',
 }
 
-export default function App() {
+function AppShell() {
   const location = useLocation()
   const navigate = useNavigate()
+  const { isAuthenticated } = useAuth()
   const [theme, setTheme] = useState(getInitialTheme)
   const pageCtaRef = useRef(null)
 
@@ -37,6 +42,10 @@ export default function App() {
   }, [])
 
   const handleNavbarCta = () => {
+    if (!isAuthenticated) {
+      navigate('/login')
+      return
+    }
     if (location.pathname === '/') {
       navigate('/builds')
       return
@@ -44,12 +53,14 @@ export default function App() {
     pageCtaRef.current?.()
   }
 
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/register'
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex min-h-screen flex-col bg-background text-foreground">
         <Navbar
-          ctaLabel={CTA_LABELS[location.pathname] ?? 'Add build'}
-          onCtaClick={handleNavbarCta}
+          ctaLabel={!isAuthPage && isAuthenticated ? (CTA_LABELS[location.pathname] ?? 'Add build') : null}
+          onCtaClick={!isAuthPage && isAuthenticated ? handleNavbarCta : null}
           theme={theme}
           onToggleTheme={toggleTheme}
         />
@@ -58,9 +69,32 @@ export default function App() {
           <AnimatePresence mode="wait">
             <Routes location={location} key={location.pathname}>
               <Route path="/" element={<HomePage />} />
-              <Route path="/builds" element={<BuildsPage registerCta={registerCta} />} />
-              <Route path="/switches" element={<SwitchesPage registerCta={registerCta} />} />
-              <Route path="/keycaps" element={<KeycapsPage registerCta={registerCta} />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route
+                path="/builds"
+                element={
+                  <ProtectedRoute>
+                    <BuildsPage registerCta={registerCta} />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/switches"
+                element={
+                  <ProtectedRoute>
+                    <SwitchesPage registerCta={registerCta} />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/keycaps"
+                element={
+                  <ProtectedRoute>
+                    <KeycapsPage registerCta={registerCta} />
+                  </ProtectedRoute>
+                }
+              />
               <Route path="/community" element={<CommunityPage registerCta={registerCta} />} />
             </Routes>
           </AnimatePresence>
@@ -69,5 +103,13 @@ export default function App() {
         <Footer />
       </div>
     </MotionConfig>
+  )
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppShell />
+    </AuthProvider>
   )
 }

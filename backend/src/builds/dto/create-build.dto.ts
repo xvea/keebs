@@ -19,7 +19,7 @@ export class CreateBuildDto {
   baseKit: string;
 
   @IsString()
-  @IsIn(['40%', '60%', '65%', '75%', 'TKL', '100%'])
+  @IsIn(['40%', '60%', '65%', '75%', 'TKL', '100%', 'Alice'])
   layoutSize: string;
 
   @IsString()
@@ -49,6 +49,10 @@ export class CreateBuildDto {
   @IsOptional()
   @IsBoolean()
   isFavorite?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  isPublic?: boolean;
 
   @IsOptional()
   @IsArray()

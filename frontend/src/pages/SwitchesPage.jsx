@@ -2,6 +2,7 @@ import SwitchDialog from '../components/switches/SwitchDialog'
 import SwitchFilterBar from '../components/switches/SwitchFilterBar'
 import SwitchList from '../components/switches/SwitchList'
 import SwitchSummary from '../components/switches/SwitchSummary'
+import { useAuth } from '../context/AuthContext'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 
@@ -18,6 +19,7 @@ const INITIAL_FORM = {
 }
 
 export default function SwitchesPage({ registerCta }) {
+  const { authFetch } = useAuth()
   const [switches, setSwitches] = useState([])
   const [filterType, setFilterType] = useState('All')
   const [isOpen, setIsOpen] = useState(false)
@@ -27,11 +29,11 @@ export default function SwitchesPage({ registerCta }) {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
-    fetch(API_URL)
+    authFetch(API_URL)
       .then((res) => (res.ok ? res.json() : []))
       .then(setSwitches)
       .catch((err) => console.error('Error fetching switches:', err))
-  }, [])
+  }, [authFetch])
 
   useEffect(() => {
     registerCta?.(() => {
@@ -76,7 +78,7 @@ export default function SwitchesPage({ registerCta }) {
 
     try {
       setIsSubmitting(true)
-      const res = await fetch(editing ? `${API_URL}/${editing.id}` : API_URL, {
+      const res = await authFetch(editing ? `${API_URL}/${editing.id}` : API_URL, {
         method: editing ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -97,7 +99,7 @@ export default function SwitchesPage({ registerCta }) {
 
   const handleDelete = async (id) => {
     try {
-      const res = await fetch(`${API_URL}/${id}`, { method: 'DELETE' })
+      const res = await authFetch(`${API_URL}/${id}`, { method: 'DELETE' })
       if (res.ok) setSwitches((prev) => prev.filter((s) => s.id !== id))
     } catch (err) {
       console.error('Error deleting switch:', err)

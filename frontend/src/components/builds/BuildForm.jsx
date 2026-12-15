@@ -11,6 +11,7 @@ const INITIAL_FORM_STATE = {
   keycapSet: '',
   soundProfile: 'Thocky',
   estimatedCost: '',
+  isPublic: false,
 }
 
 export default function BuildForm({ onAddBuild, initialData = null, switchInventory = [], keycapInventory = [] }) {
@@ -30,6 +31,7 @@ export default function BuildForm({ onAddBuild, initialData = null, switchInvent
         keycapSet: initialData.keycapSet ?? '',
         soundProfile: initialData.soundProfile ?? 'Thocky',
         estimatedCost: initialData.estimatedCost ?? '',
+        isPublic: Boolean(initialData.isPublic),
       })
     } else {
       setFormData(INITIAL_FORM_STATE)
@@ -70,6 +72,7 @@ export default function BuildForm({ onAddBuild, initialData = null, switchInvent
       keycapSet: formData.keycapSet.trim(),
       soundProfile: formData.soundProfile,
       estimatedCost: Number(formData.estimatedCost),
+      isPublic: Boolean(formData.isPublic),
     }
 
     try {
@@ -302,6 +305,45 @@ export default function BuildForm({ onAddBuild, initialData = null, switchInvent
             placeholder="e.g. 3250000"
             className={`${inputBaseClass} tabular-nums`}
           />
+        </div>
+
+        <div className="rounded-xs border border-border bg-surface p-4">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="font-mono-tech text-[11px] font-medium tracking-wider text-foreground uppercase">
+                Visibility
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {formData.isPublic
+                  ? 'Public — visible in the Community showcase for others to browse and clone.'
+                  : 'Private — only visible in your personal builds vault.'}
+              </p>
+            </div>
+            <div className="inline-flex shrink-0 divide-x divide-border rounded-xs border border-border bg-background">
+              <button
+                type="button"
+                onClick={() => setFormData((prev) => ({ ...prev, isPublic: false }))}
+                className={`px-3 py-1.5 text-xs font-medium transition-colors ${
+                  !formData.isPublic
+                    ? 'bg-surface-hover text-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Private
+              </button>
+              <button
+                type="button"
+                onClick={() => setFormData((prev) => ({ ...prev, isPublic: true }))}
+                className={`px-3 py-1.5 text-xs font-medium transition-colors ${
+                  formData.isPublic
+                    ? 'bg-accent text-accent-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Public
+              </button>
+            </div>
+          </div>
         </div>
 
         {errorMessage && (

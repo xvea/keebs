@@ -2,6 +2,7 @@ import KeycapDialog from '../components/keycaps/KeycapDialog'
 import KeycapFilterBar from '../components/keycaps/KeycapFilterBar'
 import KeycapList from '../components/keycaps/KeycapList'
 import KeycapSummary from '../components/keycaps/KeycapSummary'
+import { useAuth } from '../context/AuthContext'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 
@@ -18,6 +19,7 @@ const INITIAL_FORM = {
 }
 
 export default function KeycapsPage({ registerCta }) {
+  const { authFetch } = useAuth()
   const [keycaps, setKeycaps] = useState([])
   const [filterProfile, setFilterProfile] = useState('All')
   const [isOpen, setIsOpen] = useState(false)
@@ -27,11 +29,11 @@ export default function KeycapsPage({ registerCta }) {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
-    fetch(API_URL)
+    authFetch(API_URL)
       .then((res) => (res.ok ? res.json() : []))
       .then(setKeycaps)
       .catch((err) => console.error('Error fetching keycaps:', err))
-  }, [])
+  }, [authFetch])
 
   useEffect(() => {
     registerCta?.(() => {
@@ -76,7 +78,7 @@ export default function KeycapsPage({ registerCta }) {
 
     try {
       setIsSubmitting(true)
-      const res = await fetch(editing ? `${API_URL}/${editing.id}` : API_URL, {
+      const res = await authFetch(editing ? `${API_URL}/${editing.id}` : API_URL, {
         method: editing ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -97,7 +99,7 @@ export default function KeycapsPage({ registerCta }) {
 
   const handleDelete = async (id) => {
     try {
-      const res = await fetch(`${API_URL}/${id}`, { method: 'DELETE' })
+      const res = await authFetch(`${API_URL}/${id}`, { method: 'DELETE' })
       if (res.ok) setKeycaps((prev) => prev.filter((k) => k.id !== id))
     } catch (err) {
       console.error('Error deleting keycap:', err)
