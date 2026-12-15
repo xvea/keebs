@@ -1,4 +1,5 @@
 import LayoutSketch from '../components/LayoutSketch'
+import { useAuth } from '../context/AuthContext'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
@@ -36,6 +37,7 @@ const PILLARS = [
 ]
 
 export default function HomePage() {
+  const { isAuthenticated, authFetch } = useAuth()
   const [stats, setStats] = useState({
     buildsCount: 0,
     switchesCount: 0,
@@ -47,10 +49,23 @@ export default function HomePage() {
   useEffect(() => {
     const loadOverview = async () => {
       try {
+        if (!isAuthenticated) {
+          const cRes = await fetch('http://localhost:3001/community')
+          const community = cRes.ok ? await cRes.json() : []
+          setStats({
+            buildsCount: 0,
+            switchesCount: 0,
+            keycapsCount: 0,
+            communityCount: community.length,
+            totalValue: 0,
+          })
+          return
+        }
+
         const [bRes, sRes, kRes, cRes] = await Promise.all([
-          fetch('http://localhost:3001/builds'),
-          fetch('http://localhost:3001/switches'),
-          fetch('http://localhost:3001/keycaps'),
+          authFetch('http://localhost:3001/builds'),
+          authFetch('http://localhost:3001/switches'),
+          authFetch('http://localhost:3001/keycaps'),
           fetch('http://localhost:3001/community'),
         ])
         const builds = bRes.ok ? await bRes.json() : []
@@ -75,14 +90,21 @@ export default function HomePage() {
       }
     }
     loadOverview()
-  }, [])
+  }, [isAuthenticated, authFetch])
 
-  const overviewMetrics = [
-    { label: 'Personal Builds', value: String(stats.buildsCount), sub: 'Archived boards' },
-    { label: 'Switch Sets', value: String(stats.switchesCount), sub: 'In stash' },
-    { label: 'Keycap Sets', value: String(stats.keycapsCount), sub: 'In vault' },
-    { label: 'Total Vault Value', value: formatIDR(stats.totalValue), sub: `${stats.communityCount} community shared` },
-  ]
+  const overviewMetrics = isAuthenticated
+    ? [
+        { label: 'Personal Builds', value: String(stats.buildsCount), sub: 'Archived boards' },
+        { label: 'Switch Sets', value: String(stats.switchesCount), sub: 'In stash' },
+        { label: 'Keycap Sets', value: String(stats.keycapsCount), sub: 'In vault' },
+        { label: 'Total Vault Value', value: formatIDR(stats.totalValue), sub: `${stats.communityCount} community shared` },
+      ]
+    : [
+        { label: 'Personal Builds', value: '—', sub: 'Sign in to track' },
+        { label: 'Switch Sets', value: '—', sub: 'Sign in to track' },
+        { label: 'Keycap Sets', value: '—', sub: 'Sign in to track' },
+        { label: 'Community Shared', value: String(stats.communityCount), sub: 'Public showcase builds' },
+      ]
 
   return (
     <motion.div
@@ -107,10 +129,10 @@ export default function HomePage() {
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.97 }}>
               <Link
-                to="/builds"
+                to={isAuthenticated ? '/builds' : '/login'}
                 className="inline-flex h-10 items-center rounded-xs bg-accent px-5 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90"
               >
-                Explore Builds
+                {isAuthenticated ? 'Explore Builds' : 'Sign in to Vault'}
               </Link>
             </motion.div>
             <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.97 }}>
@@ -170,22 +192,28 @@ export default function HomePage() {
           </h2>
         </div>
         <div className="grid divide-y divide-border sm:grid-cols-2 sm:divide-x lg:grid-cols-4 lg:divide-y-0">
-          {PILLARS.map((p) => (
-            <Link
-              key={p.to}
-              to={p.to}
-              className="group flex flex-col justify-between p-6 transition-colors hover:bg-surface/60"
-            >
-              <div>
-                <p className="font-mono-tech text-[11px] text-accent">{p.code}</p>
-                <h3 className="mt-2 text-lg font-semibold tracking-tight text-foreground">{p.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{p.desc}</p>
-              </div>
-              <span className="font-mono-tech mt-6 inline-flex items-center gap-1.5 text-xs font-medium text-foreground group-hover:text-accent">
-                Open module <span aria-hidden="true">→</span>
-              </span>
-            </Link>
-          ))}
+          {PILLARS.map((p) => {
+            const isPrivate = p.to !== '/community'
+            const target = !isAuthenticated && isPrivate ? '/login' : p.to
+            return (
+              <Link
+                key={p.to}
+                to={target}
+                state={!isAuthenticated && isPrivate ? { from: { pathname: p.to } } : undefined}
+                className="group flex flex-col justify-between p-6 transition-colors hover:bg-surface/60"
+              >
+                <div>
+                  <p className="font-mono-tech text-[11px] text-accent">{p.code}</p>
+                  <h3 className="mt-2 text-lg font-semibold tracking-tight text-foreground">{p.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{p.desc}</p>
+                </div>
+                <span className="font-mono-tech mt-6 inline-flex items-center gap-1.5 text-xs font-medium text-foreground group-hover:text-accent">
+                  {!isAuthenticated && isPrivate ? 'Sign in to access' : 'Open module'}{' '}
+                  <span aria-hidden="true">→</span>
+                </span>
+              </Link>
+            )
+          })}
         </div>
       </section>
     </motion.div>
