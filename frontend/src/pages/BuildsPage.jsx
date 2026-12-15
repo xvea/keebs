@@ -1,7 +1,9 @@
+import Build3DPreviewDialog from '../components/Build3DPreviewDialog'
 import BuildDialog from '../components/builds/BuildDialog'
 import BuildForm from '../components/builds/BuildForm'
 import BuildList from '../components/builds/BuildList'
 import BuildSummary from '../components/builds/BuildSummary'
+import { useAuth } from '../context/AuthContext'
 import { motion } from 'motion/react'
 import { useCallback, useEffect, useState } from 'react'
 
@@ -10,41 +12,43 @@ const SWITCHES_API = 'http://localhost:3001/switches'
 const KEYCAPS_API = 'http://localhost:3001/keycaps'
 
 export default function BuildsPage({ registerCta }) {
+  const { authFetch } = useAuth()
   const [builds, setBuilds] = useState([])
   const [switchInventory, setSwitchInventory] = useState([])
   const [keycapInventory, setKeycapInventory] = useState([])
   const [editingBuild, setEditingBuild] = useState(null)
+  const [previewBuild, setPreviewBuild] = useState(null)
   const [isFormOpen, setIsFormOpen] = useState(false)
 
-  const fetchBuilds = async () => {
+  const fetchBuilds = useCallback(async () => {
     try {
-      const response = await fetch(API_URL)
+      const response = await authFetch(API_URL)
       if (!response.ok) throw new Error('Failed to fetch builds')
       setBuilds(await response.json())
     } catch (error) {
       console.error('Error fetching builds:', error)
     }
-  }
+  }, [authFetch])
 
-  const fetchInventories = async () => {
+  const fetchInventories = useCallback(async () => {
     try {
-      const [swRes, kcRes] = await Promise.all([fetch(SWITCHES_API), fetch(KEYCAPS_API)])
+      const [swRes, kcRes] = await Promise.all([authFetch(SWITCHES_API), authFetch(KEYCAPS_API)])
       if (swRes.ok) setSwitchInventory(await swRes.json())
       if (kcRes.ok) setKeycapInventory(await kcRes.json())
     } catch (error) {
       console.error('Error fetching inventories:', error)
     }
-  }
+  }, [authFetch])
 
   useEffect(() => {
     fetchBuilds()
-  }, [])
+  }, [fetchBuilds])
 
   const openForm = useCallback(() => {
     setEditingBuild(null)
     fetchInventories()
     setIsFormOpen(true)
-  }, [])
+  }, [fetchInventories])
 
   useEffect(() => {
     registerCta?.(openForm)
@@ -63,7 +67,7 @@ export default function BuildsPage({ registerCta }) {
 
   const handleAddBuild = async (newBuild) => {
     const { id: _id, ...payload } = newBuild
-    const response = await fetch(API_URL, {
+    const response = await authFetch(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -79,7 +83,7 @@ export default function BuildsPage({ registerCta }) {
 
   const handleUpdateBuild = async (id, updatedData) => {
     const { id: _id, ...payload } = updatedData
-    const response = await fetch(`${API_URL}/${id}`, {
+    const response = await authFetch(`${API_URL}/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -95,11 +99,19 @@ export default function BuildsPage({ registerCta }) {
 
   const handleDeleteBuild = async (id) => {
     try {
-      const response = await fetch(`${API_URL}/${id}`, { method: 'DELETE' })
+      const response = await authFetch(`${API_URL}/${id}`, { method: 'DELETE' })
       if (!response.ok) throw new Error('Failed to delete build')
       setBuilds((prev) => prev.filter((b) => b.id !== id))
     } catch (error) {
       console.error('Error deleting build:', error)
+    }
+  }
+
+  const handleToggleVisibility = async (build) => {
+    try {
+      await handleUpdateBuild(build.id, { isPublic: !build.isPublic })
+    } catch (error) {
+      console.error('Error toggling build visibility:', error)
     }
   }
 
@@ -143,6 +155,14 @@ export default function BuildsPage({ registerCta }) {
         onOpenForm={openForm}
         onEditBuild={openEditForm}
         onDeleteBuild={handleDeleteBuild}
+        onToggleVisibility={handleToggleVisibility}
+        onPreview3D={setPreviewBuild}
+      />
+
+      <Build3DPreviewDialog
+        open={Boolean(previewBuild)}
+        build={previewBuild}
+        onClose={() => setPreviewBuild(null)}
       />
 
       <BuildDialog open={isFormOpen} onClose={closeForm} labelledBy="build-form-title">

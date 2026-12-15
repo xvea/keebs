@@ -1,9 +1,12 @@
+import Build3DPreviewDialog from '../components/Build3DPreviewDialog'
 import CommunityDialog from '../components/community/CommunityDialog'
 import CommunityFilterBar from '../components/community/CommunityFilterBar'
 import CommunityList from '../components/community/CommunityList'
 import CommunitySummary from '../components/community/CommunitySummary'
+import { useAuth } from '../context/AuthContext'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router'
 
 const API_URL = 'http://localhost:3001/community'
 const BUILDS_API_URL = 'http://localhost:3001/builds'
@@ -21,6 +24,8 @@ const INITIAL_FORM = {
 }
 
 export default function CommunityPage({ registerCta }) {
+  const { authFetch, isAuthenticated } = useAuth()
+  const navigate = useNavigate()
   const [builds, setBuilds] = useState([])
   const [soundFilter, setSoundFilter] = useState('All')
   const [isOpen, setIsOpen] = useState(false)
@@ -28,6 +33,7 @@ export default function CommunityPage({ registerCta }) {
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [toast, setToast] = useState('')
+  const [previewBuild, setPreviewBuild] = useState(null)
 
   useEffect(() => {
     fetch(API_URL)
@@ -50,8 +56,12 @@ export default function CommunityPage({ registerCta }) {
   }
 
   const handleLike = async (id) => {
+    if (!isAuthenticated) {
+      navigate('/login')
+      return
+    }
     try {
-      const res = await fetch(`${API_URL}/${id}/like`, { method: 'PATCH' })
+      const res = await authFetch(`${API_URL}/${id}/like`, { method: 'PATCH' })
       if (res.ok) {
         const updated = await res.json()
         setBuilds((prev) => prev.map((b) => (b.id === id ? updated : b)))
@@ -62,6 +72,10 @@ export default function CommunityPage({ registerCta }) {
   }
 
   const handleClone = async (item) => {
+    if (!isAuthenticated) {
+      navigate('/login')
+      return
+    }
     try {
       const payload = {
         buildName: `${item.buildName} (Clone)`,
@@ -74,7 +88,7 @@ export default function CommunityPage({ registerCta }) {
         soundProfile: item.soundProfile,
         estimatedCost: item.estimatedCost,
       }
-      const res = await fetch(BUILDS_API_URL, {
+      const res = await authFetch(BUILDS_API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -98,7 +112,7 @@ export default function CommunityPage({ registerCta }) {
 
     try {
       setIsSubmitting(true)
-      const res = await fetch(API_URL, {
+      const res = await authFetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -158,7 +172,12 @@ export default function CommunityPage({ registerCta }) {
       </div>
 
       <CommunityFilterBar soundFilter={soundFilter} onFilterChange={setSoundFilter} count={filtered.length} toast={toast} />
-      <CommunityList items={filtered} onLike={handleLike} onClone={handleClone} />
+      <CommunityList items={filtered} onLike={handleLike} onClone={handleClone} onPreview3D={setPreviewBuild} />
+      <Build3DPreviewDialog
+        open={Boolean(previewBuild)}
+        build={previewBuild}
+        onClose={() => setPreviewBuild(null)}
+      />
       <CommunityDialog
         open={isOpen}
         onClose={() => setIsOpen(false)}

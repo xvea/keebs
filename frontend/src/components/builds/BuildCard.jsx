@@ -12,6 +12,9 @@ export default function BuildCard({
   keycapSet,
   soundProfile,
   estimatedCost,
+  isPublic = false,
+  onToggleVisibility,
+  onPreview3D,
   onEdit,
   onDelete,
 }) {
@@ -37,14 +40,22 @@ export default function BuildCard({
       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
       className="group grid gap-6 px-5 py-8 transition-colors duration-200 hover:bg-surface/40 sm:px-8 md:grid-cols-12 md:gap-10 lg:py-10"
     >
-      {/* Illustrative layout sketch — derived from layoutSize, not a photo of the build */}
+      {/* Illustrative layout sketch — click to open 3D exploded view */}
       <figure className="md:col-span-5 lg:col-span-4">
-        <div className="rounded-xs border border-border bg-surface px-6 py-8 transition-colors duration-200 group-hover:border-muted-foreground/40 group-hover:bg-surface-hover sm:px-8">
+        <button
+          type="button"
+          onClick={onPreview3D}
+          aria-label={`Open 3D exploded view for ${buildName}`}
+          className="relative block w-full cursor-pointer rounded-xs border border-border bg-surface px-6 py-8 text-left transition-colors duration-200 group-hover:border-muted-foreground/40 group-hover:bg-surface-hover sm:px-8"
+        >
+          <span className="font-mono-tech pointer-events-none absolute top-2.5 right-2.5 rounded-xs border border-border bg-background/90 px-2 py-0.5 text-[10px] tracking-wider text-muted-foreground uppercase opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+            3D Exploded View
+          </span>
           <LayoutSketch
             layoutSize={layoutSize}
             className="h-auto w-full transition-transform duration-300 ease-out group-hover:-translate-y-0.5"
           />
-        </div>
+        </button>
         <figcaption className="font-mono-tech mt-2.5 flex items-baseline justify-between text-[11px] text-muted-foreground">
           <span>
             <span className="font-medium text-foreground">{layoutSize}</span> layout
@@ -56,7 +67,20 @@ export default function BuildCard({
       <div className="min-w-0 md:col-span-7 lg:col-span-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-10">
           <div className="min-w-0">
-            <p className="font-mono-tech text-xs text-muted-foreground">No. {String(indexNumber).padStart(2, '0')}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-mono-tech text-xs text-muted-foreground">
+                No. {String(indexNumber).padStart(2, '0')}
+              </p>
+              <span
+                className={`font-mono-tech rounded-xs border px-2 py-0.5 text-[10px] tracking-wider uppercase ${
+                  isPublic
+                    ? 'border-accent/50 bg-accent/10 text-accent'
+                    : 'border-border bg-surface text-muted-foreground'
+                }`}
+              >
+                {isPublic ? 'Public' : 'Private'}
+              </span>
+            </div>
             <h3 className="mt-1.5 text-2xl font-semibold tracking-[-0.02em] text-balance text-foreground sm:text-[1.85rem] sm:leading-tight">
               {buildName}
             </h3>
@@ -85,8 +109,19 @@ export default function BuildCard({
           ))}
         </dl>
 
-        {(onEdit || onDelete) && (
-          <div className="mt-6 flex items-center gap-2.5">
+        {(onEdit || onDelete || onToggleVisibility) && (
+          <div className="mt-6 flex flex-wrap items-center gap-2.5">
+            {onToggleVisibility && (
+              <motion.button
+                type="button"
+                onClick={onToggleVisibility}
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.97 }}
+                className="rounded-xs border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-accent/50 hover:bg-surface-hover"
+              >
+                {isPublic ? 'Set Private' : 'Publish to Community'}
+              </motion.button>
+            )}
             {onEdit && (
               <motion.button
                 type="button"

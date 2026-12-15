@@ -6,7 +6,7 @@ const formatIDR = (val) =>
     Number(val) || 0
   )
 
-export default function CommunityCard({ item, onLike, onClone }) {
+export default function CommunityCard({ item, onLike, onClone, onPreview3D }) {
   return (
     <motion.article
       layout
@@ -17,9 +17,17 @@ export default function CommunityCard({ item, onLike, onClone }) {
       className="group grid gap-6 px-5 py-8 transition-colors hover:bg-surface/40 sm:px-8 md:grid-cols-12 md:gap-10"
     >
       <figure className="md:col-span-5 lg:col-span-4">
-        <div className="rounded-xs border border-border bg-surface px-6 py-8 transition-colors group-hover:border-muted-foreground/40 group-hover:bg-surface-hover sm:px-8">
+        <button
+          type="button"
+          onClick={() => onPreview3D?.(item)}
+          aria-label={`Open 3D exploded view for ${item.buildName}`}
+          className="relative block w-full cursor-pointer rounded-xs border border-border bg-surface px-6 py-8 text-left transition-colors group-hover:border-muted-foreground/40 group-hover:bg-surface-hover sm:px-8"
+        >
+          <span className="font-mono-tech pointer-events-none absolute top-2.5 right-2.5 rounded-xs border border-border bg-background/90 px-2 py-0.5 text-[10px] tracking-wider text-muted-foreground uppercase opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+            3D Exploded View
+          </span>
           <LayoutSketch layoutSize={item.layoutSize} className="h-auto w-full" />
-        </div>
+        </button>
         <figcaption className="font-mono-tech mt-2.5 flex items-baseline justify-between text-[11px] text-muted-foreground">
           <span>@{item.author}</span>
           <span>{item.layoutSize}</span>

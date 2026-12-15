@@ -3,7 +3,14 @@ import LayoutSketch from '../LayoutSketch'
 import { AnimatePresence, motion } from 'motion/react'
 
 // `onOpenForm` is an additive, presentation-only prop used by the empty state's "Add build" action.
-export default function BuildList({ builds, onOpenForm, onEditBuild, onDeleteBuild }) {
+export default function BuildList({
+  builds,
+  onOpenForm,
+  onEditBuild,
+  onDeleteBuild,
+  onToggleVisibility,
+  onPreview3D,
+}) {
   const heading = (
     <div className="flex items-baseline justify-between gap-4 border-b border-border px-5 py-4 sm:px-8">
       <h2 id="collection-title" className="font-mono-tech text-xs font-semibold tracking-wider text-foreground uppercase">
@@ -86,6 +93,9 @@ export default function BuildList({ builds, onOpenForm, onEditBuild, onDeleteBui
               keycapSet={build.keycapSet}
               soundProfile={build.soundProfile}
               estimatedCost={build.estimatedCost}
+              isPublic={build.isPublic}
+              onToggleVisibility={onToggleVisibility ? () => onToggleVisibility(build) : undefined}
+              onPreview3D={onPreview3D ? () => onPreview3D(build) : undefined}
               onEdit={onEditBuild ? () => onEditBuild(build) : undefined}
               onDelete={onDeleteBuild ? () => onDeleteBuild(build.id) : undefined}
             />
