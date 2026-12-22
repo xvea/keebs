@@ -5,6 +5,7 @@ import KeycapSummary from '../components/keycaps/KeycapSummary'
 import { useAuth } from '../context/AuthContext'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 
 const API_URL = 'http://localhost:3001/keycaps'
 
@@ -20,6 +21,8 @@ const INITIAL_FORM = {
 
 export default function KeycapsPage({ registerCta }) {
   const { authFetch } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
   const [keycaps, setKeycaps] = useState([])
   const [filterProfile, setFilterProfile] = useState('All')
   const [isOpen, setIsOpen] = useState(false)
@@ -27,6 +30,25 @@ export default function KeycapsPage({ registerCta }) {
   const [form, setForm] = useState(INITIAL_FORM)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    const incoming = location.state?.aiDraft
+    if (incoming) {
+      setEditing(null)
+      setForm({
+        name: incoming.name ?? '',
+        profile: incoming.profile ?? 'Cherry',
+        material: incoming.material ?? 'PBT Double-Shot',
+        kitting: incoming.kitting ?? 'Base Kit',
+        isMounted: Boolean(incoming.isMounted),
+        price: String(incoming.price ?? ''),
+        notes: incoming.notes ?? '',
+      })
+      setError('')
+      setIsOpen(true)
+      navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [location.state, location.pathname, navigate])
 
   useEffect(() => {
     authFetch(API_URL)

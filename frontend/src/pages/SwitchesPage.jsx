@@ -5,6 +5,7 @@ import SwitchSummary from '../components/switches/SwitchSummary'
 import { useAuth } from '../context/AuthContext'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 
 const API_URL = 'http://localhost:3001/switches'
 
@@ -20,6 +21,8 @@ const INITIAL_FORM = {
 
 export default function SwitchesPage({ registerCta }) {
   const { authFetch } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
   const [switches, setSwitches] = useState([])
   const [filterType, setFilterType] = useState('All')
   const [isOpen, setIsOpen] = useState(false)
@@ -27,6 +30,25 @@ export default function SwitchesPage({ registerCta }) {
   const [form, setForm] = useState(INITIAL_FORM)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    const incoming = location.state?.aiDraft
+    if (incoming) {
+      setEditing(null)
+      setForm({
+        name: incoming.name ?? '',
+        manufacturer: incoming.manufacturer ?? '',
+        type: incoming.type ?? 'Linear',
+        springWeight: String(incoming.springWeight ?? 62),
+        quantity: String(incoming.quantity ?? 90),
+        isLubed: Boolean(incoming.isLubed),
+        price: String(incoming.price ?? ''),
+      })
+      setError('')
+      setIsOpen(true)
+      navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [location.state, location.pathname, navigate])
 
   useEffect(() => {
     authFetch(API_URL)

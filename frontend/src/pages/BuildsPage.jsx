@@ -6,6 +6,7 @@ import BuildSummary from '../components/builds/BuildSummary'
 import { useAuth } from '../context/AuthContext'
 import { motion } from 'motion/react'
 import { useCallback, useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 
 const API_URL = 'http://localhost:3001/builds'
 const SWITCHES_API = 'http://localhost:3001/switches'
@@ -13,12 +14,15 @@ const KEYCAPS_API = 'http://localhost:3001/keycaps'
 
 export default function BuildsPage({ registerCta }) {
   const { authFetch } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
   const [builds, setBuilds] = useState([])
   const [switchInventory, setSwitchInventory] = useState([])
   const [keycapInventory, setKeycapInventory] = useState([])
   const [editingBuild, setEditingBuild] = useState(null)
   const [previewBuild, setPreviewBuild] = useState(null)
   const [isFormOpen, setIsFormOpen] = useState(false)
+  const [aiDraftNotice, setAiDraftNotice] = useState('')
 
   const fetchBuilds = useCallback(async () => {
     try {
@@ -56,13 +60,37 @@ export default function BuildsPage({ registerCta }) {
 
   const openEditForm = (build) => {
     setEditingBuild(build)
+    setAiDraftNotice('')
     fetchInventories()
     setIsFormOpen(true)
   }
 
+  const handleAiDraftReady = useCallback(
+    (draft, fallbackUsed) => {
+      setEditingBuild(draft)
+      setAiDraftNotice(
+        fallbackUsed
+          ? 'AI draft ready (some invalid fields were normalized to safe defaults). Review and confirm to save.'
+          : 'AI draft loaded. Review all fields and click Save to store this build.'
+      )
+      fetchInventories()
+      setIsFormOpen(true)
+    },
+    [fetchInventories]
+  )
+
+  useEffect(() => {
+    const incoming = location.state?.aiDraft
+    if (incoming) {
+      handleAiDraftReady(incoming, Boolean(location.state?.aiFallbackUsed))
+      navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [location.state, location.pathname, navigate, handleAiDraftReady])
+
   const closeForm = () => {
     setIsFormOpen(false)
     setEditingBuild(null)
+    setAiDraftNotice('')
   }
 
   const handleAddBuild = async (newBuild) => {
@@ -116,7 +144,7 @@ export default function BuildsPage({ registerCta }) {
   }
 
   const handleSubmitFromDialog = async (buildData) => {
-    if (editingBuild) {
+    if (editingBuild?.id) {
       await handleUpdateBuild(editingBuild.id, buildData)
     } else {
       await handleAddBuild(buildData)
@@ -166,6 +194,11 @@ export default function BuildsPage({ registerCta }) {
       />
 
       <BuildDialog open={isFormOpen} onClose={closeForm} labelledBy="build-form-title">
+        {aiDraftNotice && (
+          <div className="border-b border-border bg-accent/10 px-6 py-3 text-xs font-medium text-accent sm:px-8">
+            {aiDraftNotice}
+          </div>
+        )}
         <BuildForm
           onAddBuild={handleSubmitFromDialog}
           initialData={editingBuild}

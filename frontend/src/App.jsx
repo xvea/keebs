@@ -1,3 +1,4 @@
+import AskAiWidget from './components/AskAiWidget'
 import Footer from './components/Footer'
 import Navbar from './components/Navbar'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -101,6 +102,7 @@ function AppShell() {
         </main>
 
         <Footer />
+        <AskAiWidget />
       </div>
     </MotionConfig>
   )
