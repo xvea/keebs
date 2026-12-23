@@ -4,6 +4,18 @@
 
 ---
 
+## Tautan Aplikasi Aktif & Akun Demo
+
+- **Frontend (Cloudflare Workers):** [https://keebs.kalt.xin](https://keebs.kalt.xin)
+- **Backend REST API (Render):** [https://keebs-backend.onrender.com](https://keebs-backend.onrender.com)
+- **Database Production:** Neon Managed PostgreSQL
+
+### Akun Demo
+- **Email:** `surya@keebs.dev`
+- **Password:** `Password123!`
+
+---
+
 ## Teknologi Utama
 
 ### Frontend (`frontend/`)
