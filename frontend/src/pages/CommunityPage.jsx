@@ -4,12 +4,13 @@ import CommunityFilterBar from '../components/community/CommunityFilterBar'
 import CommunityList from '../components/community/CommunityList'
 import CommunitySummary from '../components/community/CommunitySummary'
 import { useAuth } from '../context/AuthContext'
+import { API_BASE } from '../lib/api'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 
-const API_URL = 'http://localhost:3001/community'
-const BUILDS_API_URL = 'http://localhost:3001/builds'
+const API_URL = `${API_BASE}/community`
+const BUILDS_API_URL = `${API_BASE}/builds`
 
 const INITIAL_FORM = {
   buildName: '',

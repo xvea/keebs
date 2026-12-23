@@ -3,11 +3,12 @@ import SwitchFilterBar from '../components/switches/SwitchFilterBar'
 import SwitchList from '../components/switches/SwitchList'
 import SwitchSummary from '../components/switches/SwitchSummary'
 import { useAuth } from '../context/AuthContext'
+import { API_BASE } from '../lib/api'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
-const API_URL = 'http://localhost:3001/switches'
+const API_URL = `${API_BASE}/switches`
 
 const INITIAL_FORM = {
   name: '',

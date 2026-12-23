@@ -1,5 +1,6 @@
 import LayoutSketch from '../components/LayoutSketch'
 import { useAuth } from '../context/AuthContext'
+import { API_BASE } from '../lib/api'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
@@ -50,7 +51,7 @@ export default function HomePage() {
     const loadOverview = async () => {
       try {
         if (!isAuthenticated) {
-          const cRes = await fetch('http://localhost:3001/community')
+          const cRes = await fetch(`${API_BASE}/community`)
           const community = cRes.ok ? await cRes.json() : []
           setStats({
             buildsCount: 0,
@@ -63,10 +64,10 @@ export default function HomePage() {
         }
 
         const [bRes, sRes, kRes, cRes] = await Promise.all([
-          authFetch('http://localhost:3001/builds'),
-          authFetch('http://localhost:3001/switches'),
-          authFetch('http://localhost:3001/keycaps'),
-          fetch('http://localhost:3001/community'),
+          authFetch(`${API_BASE}/builds`),
+          authFetch(`${API_BASE}/switches`),
+          authFetch(`${API_BASE}/keycaps`),
+          fetch(`${API_BASE}/community`),
         ])
         const builds = bRes.ok ? await bRes.json() : []
         const switches = sRes.ok ? await sRes.json() : []

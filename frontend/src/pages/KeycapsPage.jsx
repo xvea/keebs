@@ -3,11 +3,12 @@ import KeycapFilterBar from '../components/keycaps/KeycapFilterBar'
 import KeycapList from '../components/keycaps/KeycapList'
 import KeycapSummary from '../components/keycaps/KeycapSummary'
 import { useAuth } from '../context/AuthContext'
+import { API_BASE } from '../lib/api'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
-const API_URL = 'http://localhost:3001/keycaps'
+const API_URL = `${API_BASE}/keycaps`
 
 const INITIAL_FORM = {
   name: '',

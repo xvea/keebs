@@ -4,13 +4,14 @@ import BuildForm from '../components/builds/BuildForm'
 import BuildList from '../components/builds/BuildList'
 import BuildSummary from '../components/builds/BuildSummary'
 import { useAuth } from '../context/AuthContext'
+import { API_BASE } from '../lib/api'
 import { motion } from 'motion/react'
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
-const API_URL = 'http://localhost:3001/builds'
-const SWITCHES_API = 'http://localhost:3001/switches'
-const KEYCAPS_API = 'http://localhost:3001/keycaps'
+const API_URL = `${API_BASE}/builds`
+const SWITCHES_API = `${API_BASE}/switches`
+const KEYCAPS_API = `${API_BASE}/keycaps`
 
 export default function BuildsPage({ registerCta }) {
   const { authFetch } = useAuth()
